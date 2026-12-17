@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import zipfile
 import xml.etree.ElementTree as ET
@@ -549,50 +550,64 @@ def import_youtube_url(
     title_override: Optional[str] = None,
     progress_cb: ProgressCallback = None,
 ) -> dict:
-    """Download audio from YouTube via yt-dlp and pass into analyze_audio_file."""
+    """Download audio from YouTube using the venv's yt_dlp Python API and analyze it."""
+    import yt_dlp
+
     song_dir.mkdir(parents=True, exist_ok=True)
     _report(progress_cb, 3, "連線 YouTube 取得音訊資訊...")
 
-    # Query video metadata first
-    meta_cmd = ["yt-dlp", "--no-playlist", "--dump-single-json", "--no-warnings", url]
-    meta_res = subprocess.run(meta_cmd, capture_output=True, text=True)
-    yt_title = title_override or "YouTube 匯入曲目"
-    yt_artist = "YouTube"
-    if meta_res.returncode == 0 and meta_res.stdout.strip():
-        try:
-            info = json.loads(meta_res.stdout)
-            if not title_override and info.get("title"):
-                yt_title = str(info["title"])[:80]
-            if info.get("uploader"):
-                yt_artist = str(info["uploader"])[:60]
-        except Exception:
-            pass
+    outtmpl = str(song_dir / "_yt_raw.%(ext)s")
 
-    _report(progress_cb, 6, f"下載音訊：{yt_title}...")
-    dl_template = str(song_dir / "_yt_raw.%(ext)s")
-    dl_cmd = [
-        "yt-dlp",
-        "--no-playlist",
-        "-f", "bestaudio/best",
-        "-x",
-        "--audio-format", "mp3",
-        "--audio-quality", "192K",
-        "-o", dl_template,
-        "--no-warnings",
-        url,
-    ]
-    dl_res = subprocess.run(dl_cmd, capture_output=True, text=True)
-    if dl_res.returncode != 0:
-        raise RuntimeError(f"YouTube 下載失敗，請確認連結是否有效：{dl_res.stderr[-300:]}")
+    def _hook(d: dict) -> None:
+        status = d.get("status")
+        if status == "downloading":
+            total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            done = d.get("downloaded_bytes") or 0
+            if total > 0:
+                pct = 5 + int((done / total) * 7)
+                _report(progress_cb, pct, f"下載 YouTube 音訊中 ({int((done / total) * 100)}%)...")
+        elif status == "finished":
+            _report(progress_cb, 12, "YouTube 音訊下載完成，轉換音檔中...")
 
-    raw_files = list(song_dir.glob("_yt_raw.*"))
+    ydl_opts: dict = {
+        "noplaylist": True,
+        "format": "bestaudio/best",
+        "outtmpl": outtmpl,
+        "quiet": True,
+        "no_warnings": True,
+        "retries": 3,
+        "fragment_retries": 3,
+        "progress_hooks": [_hook],
+        "postprocessors": [
+            {
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": "mp3",
+                "preferredquality": "192",
+            }
+        ],
+    }
+
+    # Enable Node.js JS runtime if installed (needed by modern yt-dlp for YouTube player challenges)
+    if shutil.which("node"):
+        ydl_opts["js_runtimes"] = {"node": {}}
+
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+    except Exception as exc:
+        raise RuntimeError(f"YouTube 下載失敗，請確認連結是否有效或影片是否公開：{exc}") from exc
+
+    yt_title = title_override or (str(info.get("title") or "YouTube 匯入曲目")[:80] if isinstance(info, dict) else "YouTube 匯入曲目")
+    yt_artist = str(info.get("uploader") or "YouTube")[:60] if isinstance(info, dict) else "YouTube"
+
+    raw_files = sorted(song_dir.glob("_yt_raw.*"), key=lambda p: p.suffix != ".mp3")
     if not raw_files:
         raise RuntimeError("YouTube 下載後找不到音檔。")
     raw_file = raw_files[0]
 
     def scaled_cb(pct: int, stage: str) -> None:
-        # Map transcription 0..100 to 12..100
-        _report(progress_cb, 12 + int(pct * 0.88), stage)
+        # Map transcription 0..100 to 14..100
+        _report(progress_cb, 14 + int(pct * 0.86), stage)
 
     try:
         analysis = analyze_audio_file(
@@ -606,6 +621,7 @@ def import_youtube_url(
             progress_cb=scaled_cb,
         )
     finally:
-        raw_file.unlink(missing_ok=True)
+        for f in song_dir.glob("_yt_raw.*"):
+            f.unlink(missing_ok=True)
 
     return analysis
