@@ -2,7 +2,22 @@ export type DifficultyMode = 'practice' | 'full';
 export type RhythmStyle = 'auto' | 'power' | 'strum' | 'arpeggio';
 export type TuningKey = 'standard' | 'drop_d' | 'half_down';
 export type LeadSource = 'auto' | 'guitar' | 'vocals';
-export type GuitarTone = 'rock' | 'clean';
+export type GuitarTone = 'clean' | 'crunch' | 'rock' | 'metal' | 'acoustic' | 'lead_solo';
+
+export interface GuitarTonePreset {
+  id: GuitarTone;
+  label: string;
+  shortDesc: string;
+}
+
+export const GUITAR_TONE_PRESETS: GuitarTonePreset[] = [
+  { id: 'clean', label: '清音 Clean', shortDesc: '清澈明亮，適合分解和弦與前奏' },
+  { id: 'crunch', label: '微破音 Crunch', shortDesc: '溫暖真空管微破音，流行／藍調搖滾' },
+  { id: 'rock', label: '日搖破音', shortDesc: '俐落中頻穿透，適合日系搖滾主副吉他' },
+  { id: 'metal', label: '重金屬 Metal', shortDesc: '高增益猛烈破音，厚實低頻與緊實悶音' },
+  { id: 'lead_solo', label: 'Solo 延遲', shortDesc: '飽滿延音搭配立體聲 Delay 空間感' },
+  { id: 'acoustic', label: '木吉他', shortDesc: '溫暖木質共鳴撥弦音色' },
+];
 
 export type MixPreset =
   | 'orig_lead'

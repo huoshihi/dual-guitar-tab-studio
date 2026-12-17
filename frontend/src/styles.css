@@ -599,6 +599,54 @@ input {
   color: var(--pill-text);
 }
 
+.choice-label-col {
+  width: 68px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.audition-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #0d1a2c;
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.audition-btn:hover {
+  background: #172c46;
+  border-color: var(--amber);
+}
+
+.tone-pills {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.tone-pill {
+  font-size: 13px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.tone-pill.is-tone-active {
+  background: rgba(255, 186, 118, 0.16);
+  border-color: var(--amber);
+  color: var(--amber);
+  font-weight: 700;
+}
+
 .panel-hint {
   font-size: 13.5px;
   color: var(--gold);
@@ -1117,6 +1165,15 @@ input {
   }
   .choice-label {
     width: auto;
+  }
+  .choice-label-col {
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .tone-pills {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 

@@ -10,6 +10,7 @@ import {
   Repeat,
   SlidersHorizontal,
   Sparkles,
+  Volume2,
 } from 'lucide-react';
 import {
   deleteSongApi,
@@ -29,6 +30,7 @@ import {
   ArrangementConfig,
   BackingMode,
   DisplayMode,
+  GUITAR_TONE_PRESETS,
   GuitarTone,
   HealthInfo,
   MixPreset,
@@ -88,7 +90,15 @@ export default function App() {
   const [volumeBalance, setVolumeBalance] = useState<VolumeBalance>('balanced');
   const [displayMode, setDisplayMode] = useState<DisplayMode>('duo');
   const [backingMode, setBackingMode] = useState<BackingMode>('original');
-  const [tone, setTone] = useState<GuitarTone>('rock');
+  const [tone, setTone] = useState<GuitarTone>(() => {
+    try {
+      const saved = window.localStorage.getItem('dual-guitar-tone') as GuitarTone | null;
+      if (saved && GUITAR_TONE_PRESETS.some((p) => p.id === saved)) return saved;
+    } catch {
+      // ignore
+    }
+    return 'rock';
+  });
   const [switchingTrack, setSwitchingTrack] = useState(false);
 
   // Panels & modals
@@ -142,7 +152,20 @@ export default function App() {
 
   useEffect(() => {
     synthRef.current?.setTone(tone);
+    try {
+      window.localStorage.setItem('dual-guitar-tone', tone);
+    } catch {
+      // ignore
+    }
   }, [tone]);
+
+  const handleSelectTone = (nextTone: GuitarTone) => {
+    setTone(nextTone);
+    synthRef.current?.setTone(nextTone);
+    if (!isPlayingRef.current) {
+      synthRef.current?.previewToneRiff();
+    }
+  };
 
   useEffect(() => {
     synthRef.current?.setMixGains(mixGains);
@@ -683,14 +706,13 @@ export default function App() {
 
             <div className="arrange-item">
               <label>吉他音色</label>
-              <div className="seg-group">
-                <button type="button" className={tone === 'rock' ? 'is-active' : ''} onClick={() => setTone('rock')}>
-                  日搖破音
-                </button>
-                <button type="button" className={tone === 'clean' ? 'is-active' : ''} onClick={() => setTone('clean')}>
-                  清音 Clean
-                </button>
-              </div>
+              <select value={tone} onChange={(e) => handleSelectTone(e.target.value as GuitarTone)}>
+                {GUITAR_TONE_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {rearranging && (
@@ -960,8 +982,39 @@ export default function App() {
                 </div>
               </div>
 
+              {/* Electric Guitar Amp / Tone Selector */}
+              <div className="choice-row tone-row">
+                <div className="choice-label-col">
+                  <span className="choice-label">電吉他音色</span>
+                  <button
+                    type="button"
+                    className="audition-btn"
+                    title="試聽目前電吉他音色"
+                    onClick={() => synthRef.current?.previewToneRiff()}
+                  >
+                    <Volume2 size={12} /> 試聽
+                  </button>
+                </div>
+                <div className="tone-pills">
+                  {GUITAR_TONE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      title={preset.shortDesc}
+                      className={`choice-pill tone-pill ${tone === preset.id ? 'is-tone-active' : ''}`}
+                      onClick={() => handleSelectTone(preset.id)}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Dynamic Contextual Hint */}
-              <div className="panel-hint">{MIX_HINTS[mixPreset]}</div>
+              <div className="panel-hint">
+                {MIX_HINTS[mixPreset]}　目前音色：{GUITAR_TONE_PRESETS.find((p) => p.id === tone)?.label}（
+                {GUITAR_TONE_PRESETS.find((p) => p.id === tone)?.shortDesc}）
+              </div>
             </section>
 
             {/* Footer Tips */}
