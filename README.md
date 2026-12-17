@@ -22,13 +22,20 @@
 
 ## 環境需求與安裝（首次 Clone）
 
-需要 **Python 3.10+**、**Node.js 18+** 與 **FFmpeg**（可選 NVIDIA GPU + CUDA 加速 Demucs）。
+需要 **Python 3.10+**、**Node.js 18+** 與 **FFmpeg**（有 NVIDIA GPU 會自動啟用 CUDA 加速 Demucs，無獨顯也會自動安裝 CPU 版）。
+
+### 方法 A：Windows 一鍵安裝（推薦）
+
+1. 雙擊 **`setup.bat`** — 自動檢查環境、建立 `backend\.venv`、偵測 NVIDIA GPU 安裝對應版 PyTorch 與所有前後端套件並建置介面。
+2. 安裝完成後，雙擊 **`start.bat`** 即可啟動並自動開啟瀏覽器（`http://127.0.0.1:8765`）。
+
+### 方法 B：手動指令安裝
 
 ```bash
 # 1. 建立後端虛擬環境並安裝套件
 cd backend
 python -m venv .venv
-# Windows PowerShell:
+# Windows PowerShell (NVIDIA GPU):
 .\.venv\Scripts\pip install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cu124
 .\.venv\Scripts\pip install -r requirements.txt
 
